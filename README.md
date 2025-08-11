@@ -91,10 +91,21 @@ VALUES
 📁asesorias_prevencion_riesgos_2
 ├── README.md
 └── 📁img
-│    └── 📁wireframes
-│        └── wireframe_bbdd.jpg
+│    ├── 📁wireframes
+│    │   └── wireframe_bbdd.jpg
+│    ├── consulta_uno.jpg
+│    ├── consulta_dos.jpg
+│    ├── consulta_tres.jpg
+│    ├── consulta_cuatro.jpg
+│    ├── consulta_cinco.jpg
+│    └── eer_diagram.jpg
 └── 📁mysql
-    ├── x.sql
+    ├── 📁consultas
+    │   ├── consulta_uno.sql
+    │   ├── consulta_dos.sql
+    │   ├── consulta_tres.sql
+    │   ├── consulta_cuatro.sql
+    │   └── consulta_cinco.sql
     ├── 📁tabla_capacitaciones
     │   ├── creando_tabla_capacitacion.sql
     │   └── ingresando_datos_tabla_capacitacion.sql
@@ -105,35 +116,56 @@ VALUES
 
 **<h3>:blue_book: Consultas ejecutadas:</h3>**
 
-1. Ventas en que la suma entre el subtotal y el impuesto difieren del total.
+1. Capacitaciones de lunes con duración < 90 min.
+
 ```SQL
-SELECT *
-FROM ventas
-WHERE (subtotal + impuesto) <> total;
+SELECT idcapacitacion, rutcliente, dia, hora, lugar, duracion, cantidadasistentes
+FROM capacitacion
+WHERE dia = 'Lunes'
+  AND duracion < 90;
 ```
 <img src="./img/consulta_uno.jpg" alt="consulta uno" style="width: 80%;">
 
 
-2. Suma del total de todas las ventas registradas.
+2. Listado de asistentes con apellido, nombre, RUT del cliente, lugar y duración
+(Separamos nombre y apellido desde ```asistentes.nombres``` con ```SUBSTRING_INDEX.```).
+
 ```SQL
-SELECT SUM(total) AS total_ventas
-FROM ventas;
+SELECT
+  SUBSTRING_INDEX(a.nombres, ' ', -1)    AS apellido,
+  SUBSTRING_INDEX(a.nombres, ' ',  1)    AS nombre,
+  c.rutcliente,
+  c.lugar,
+  c.duracion
+FROM asistentes AS a
+JOIN capacitacion AS c
+  ON c.idcapacitacion = a.capacitacion_idcapacitacion
+ORDER BY apellido, nombre;
 ```
 <img src="./img/consulta_dos.jpg" alt="consulta dos" style="width: 80%;">
 
-3. Listado de ventas de la cliente de nombre “Antonia Aranda”.
+3. Capacitaciones donde no coincide ```cantidadasistentes``` con los registrados en ```asistentes``` (```LEFT JOIN``` para contar 0 cuando no existan asistentes; el ```HAVING``` filtra las discrepancias).
+
 ```SQL
-SELECT v.*
-FROM ventas v
-JOIN clientes c
-  ON c.idcliente = v.clientes_idcliente
-WHERE c.nombres = 'Antonia'
-  AND c.apellidos = 'Aranda'
-ORDER BY v.idventa;
+SELECT
+  c.idcapacitacion,
+  c.rutcliente,
+  c.dia,
+  c.hora,
+  c.lugar,
+  c.cantidadasistentes            AS cantidad_en_capacitacion,
+  COUNT(a.idasistentes)           AS cantidad_en_asistentes
+FROM capacitacion AS c
+LEFT JOIN asistentes AS a
+  ON a.capacitacion_idcapacitacion = c.idcapacitacion
+GROUP BY
+  c.idcapacitacion, c.rutcliente, c.dia, c.hora, c.lugar, c.cantidadasistentes
+HAVING c.cantidadasistentes <> COUNT(a.idasistentes);
 ```
 <img src="./img/consulta_tres.jpg" alt="consulta tres" style="width: 80%;">
 
 4. Id del cliente más nombre completo de los que no tienen una dirección registrada.
+
 ```SQL
 SELECT
   c.idcliente,
@@ -143,14 +175,6 @@ WHERE c.direccion IS NULL OR c.direccion = '';
 ```
 <img src="./img/consulta_cuatro.jpg" alt="consulta cuatro" style="width: 80%;">
 
-5. Monto de la mínima venta y de la máxima venta registradas.
-```SQL
-SELECT 
-  MIN(total) AS venta_minima,
-  MAX(total) AS venta_maxima
-FROM ventas;
-```
-<img src="./img/consulta_cinco.jpg" alt="consulta cinco" style="width: 80%;">
 
 **<h3>:book: EER Diagram:</h3>**
 
